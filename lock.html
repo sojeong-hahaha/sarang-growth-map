@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>사랑이 성장지도 🔒</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #FFD6E0 0%, #EDE9FF 50%, #D4F5E9 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-container {
+      background: white;
+      border-radius: 32px;
+      padding: 40px 32px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 20px 60px rgba(201,184,255,0.3);
+      text-align: center;
+    }
+    .rabbit {
+      font-size: 64px;
+      margin-bottom: 8px;
+      display: block;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .lock-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #3D2C5E;
+      margin-bottom: 6px;
+    }
+    .lock-subtitle {
+      font-size: 13px;
+      color: #B0A0C8;
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    .pin-display {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid #C9B8FF;
+      background: transparent;
+      transition: all 0.2s;
+    }
+    .pin-dot.filled {
+      background: linear-gradient(135deg, #FF8FAB, #C9B8FF);
+      border-color: transparent;
+      transform: scale(1.1);
+    }
+    .pin-dot.error {
+      background: #FF6B6B;
+      border-color: transparent;
+      animation: shake 0.4s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .key-btn {
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 50%;
+      background: #F8F5FF;
+      font-size: 24px;
+      font-weight: 700;
+      color: #3D2C5E;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .key-btn:active {
+      background: linear-gradient(135deg, #FF8FAB, #C9B8FF);
+      color: white;
+      transform: scale(0.93);
+    }
+    .key-btn.delete-btn {
+      font-size: 20px;
+      background: #FFF0F3;
+      color: #FF8FAB;
+    }
+    .key-btn.empty-btn {
+      background: transparent;
+      cursor: default;
+    }
+    .error-msg {
+      font-size: 13px;
+      color: #FF6B6B;
+      font-weight: 700;
+      min-height: 20px;
+      margin-top: 8px;
+    }
+    .success-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #FFD6E0, #EDE9FF);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 999;
+    }
+    .success-overlay.show {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .success-overlay span {
+      font-size: 72px;
+      margin-bottom: 16px;
+      animation: pop 0.5s ease;
+    }
+    .success-overlay p {
+      font-size: 18px;
+      font-weight: 800;
+      color: #3D2C5E;
+    }
+    @keyframes pop {
+      0% { transform: scale(0); }
+      60% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="lock-container">
+  <span class="rabbit">🐰</span>
+  <div class="lock-title">사랑이 성장지도</div>
+  <div class="lock-subtitle">비밀번호 4자리를 입력해주세요 🔒<br>소중한 기록을 지키고 있어요 💕</div>
+
+  <div class="pin-display">
+    <div class="pin-dot" id="dot0"></div>
+    <div class="pin-dot" id="dot1"></div>
+    <div class="pin-dot" id="dot2"></div>
+    <div class="pin-dot" id="dot3"></div>
+  </div>
+
+  <div class="keypad">
+    <button class="key-btn" onclick="pressKey('1')">1</button>
+    <button class="key-btn" onclick="pressKey('2')">2</button>
+    <button class="key-btn" onclick="pressKey('3')">3</button>
+    <button class="key-btn" onclick="pressKey('4')">4</button>
+    <button class="key-btn" onclick="pressKey('5')">5</button>
+    <button class="key-btn" onclick="pressKey('6')">6</button>
+    <button class="key-btn" onclick="pressKey('7')">7</button>
+    <button class="key-btn" onclick="pressKey('8')">8</button>
+    <button class="key-btn" onclick="pressKey('9')">9</button>
+    <button class="key-btn empty-btn" disabled></button>
+    <button class="key-btn" onclick="pressKey('0')">0</button>
+    <button class="key-btn delete-btn" onclick="deleteKey()">⌫</button>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<div class="success-overlay" id="successOverlay">
+  <span>🌸</span>
+  <p>어서오세요! 💕</p>
+</div>
+
+<script>
+  const CORRECT_PIN = '1003';
+  const SESSION_KEY = 'sarang_auth';
+  const SESSION_DURATION = 1000 * 60 * 60 * 24; // 24시간
+
+  let currentPin = '';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const auth = sessionStorage.getItem(SESSION_KEY);
+    if (auth && (Date.now() - parseInt(auth)) < SESSION_DURATION) {
+      goToApp();
+    }
+  });
+
+  function pressKey(num) {
+    if (currentPin.length >= 4) return;
+    currentPin += num;
+    updateDots();
+    document.getElementById('errorMsg').textContent = '';
+    if (currentPin.length === 4) {
+      setTimeout(checkPin, 200);
+    }
+  }
+
+  function deleteKey() {
+    if (currentPin.length === 0) return;
+    currentPin = currentPin.slice(0, -1);
+    updateDots();
+    document.getElementById('errorMsg').textContent = '';
+  }
+
+  function updateDots() {
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById(`dot${i}`);
+      dot.classList.remove('filled', 'error');
+      if (i < currentPin.length) dot.classList.add('filled');
+    }
+  }
+
+  function checkPin() {
+    if (currentPin === CORRECT_PIN) {
+      sessionStorage.setItem(SESSION_KEY, Date.now().toString());
+      document.getElementById('successOverlay').classList.add('show');
+      setTimeout(goToApp, 1000);
+    } else {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById(`dot${i}`);
+        dot.classList.remove('filled');
+        dot.classList.add('error');
+      }
+      document.getElementById('errorMsg').textContent = '❌ 비밀번호가 틀렸어요. 다시 입력해주세요!';
+      setTimeout(() => {
+        currentPin = '';
+        updateDots();
+      }, 800);
+    }
+  }
+
+  function goToApp() {
+    window.location.href = 'sarang/index.html';
+  }
+</script>
+</body>
+</html>
