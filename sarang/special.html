@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>특별한 순간들 · 사랑이 성장지도</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .special-header {
+      background: linear-gradient(135deg, #FFD93D 0%, #FF8FAB 100%);
+      padding: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .special-header h1 { color: white; font-size: 18px; font-weight: 800; margin-bottom: 4px; text-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .special-header p { color: rgba(255,255,255,0.85); font-size: 12px; }
+    .special-nav {
+      display: flex;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      position: sticky;
+      top: 72px;
+      z-index: 90;
+    }
+    .special-nav::-webkit-scrollbar { display: none; }
+    .sp-tab {
+      flex: 1;
+      min-width: fit-content;
+      padding: 12px 16px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-light);
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+      transition: all 0.25s;
+    }
+    .sp-tab.active {
+      color: var(--primary-dark);
+      border-bottom-color: var(--primary);
+    }
+    .sp-content {
+      padding: 16px 20px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 80px;
+    }
+    .sp-content.active { display: flex; }
+    /* 명언 */
+    .quote-big-card {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 4px 24px rgba(255,143,171,0.12);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .quote-big-card::before {
+      content: '"';
+      position: absolute;
+      top: 8px;
+      left: 16px;
+      font-size: 80px;
+      color: rgba(255,143,171,0.12);
+      font-family: Georgia, serif;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .quote-big-card .qb-text {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.7;
+      padding-top: 24px;
+      margin-bottom: 12px;
+    }
+    .quote-big-card .qb-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .quote-big-card .qb-date { font-size: 12px; color: var(--text-light); font-weight: 500; }
+    .quote-big-card .qb-context { font-size: 12px; color: var(--text-sub); font-style: italic; margin-top: 4px; }
+    .quote-big-card .qb-cat {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .cat-명언 { background: var(--accent-light); color: #7A5C00; }
+    .cat-신앙 { background: var(--purple-light); color: #5A44A7; }
+    .cat-즐거운 { background: var(--green-light); color: #2D8A5A; }
+    .cat-기타 { background: var(--bg); color: var(--text-sub); }
+    /* 즐겨찾기 기록 */
+    .starred-card {
+      background: white;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 20px rgba(255,217,61,0.15);
+      border: 1.5px solid rgba(255,217,61,0.3);
+    }
+    .starred-card .sc-date {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .starred-card .sc-focus {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+    .starred-card .sc-highlight {
+      background: var(--accent-light);
+      border-radius: var(--radius-xs);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #7A6000;
+      line-height: 1.6;
+      margin-bottom: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    /* 신앙 기록 */
+    .faith-big-card {
+      background: linear-gradient(135deg, var(--purple-light), #FFF0FF);
+      border-radius: 20px;
+      padding: 22px;
+      border: 1px solid rgba(201,184,255,0.4);
+      box-shadow: 0 4px 20px rgba(201,184,255,0.2);
+    }
+    .faith-big-card .fb-icon { font-size: 36px; margin-bottom: 10px; display: block; }
+    .faith-big-card .fb-date { font-size: 11px; color: #9A88D7; margin-bottom: 6px; }
+    .faith-big-card .fb-text {
+      font-size: 14px;
+      color: #5A44A7;
+      line-height: 1.8;
+      font-weight: 500;
+    }
+    /* 추가 폼 */
+    .add-quote-form {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(255,143,171,0.1);
+      border: 1.5px dashed var(--primary-light);
+    }
+    .add-quote-form h4 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .empty-quotes {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .eq-icon { font-size: 56px; margin-bottom: 12px; display: block; }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- 헤더 -->
+  <div class="special-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button onclick="location.href='dashboard.html'" style="background:rgba(255,255,255,0.2);border:none;border-radius:10px;width:36px;height:36px;color:white;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <div>
+          <h1>특별한 순간들 🐰⭐</h1>
+          <p>사랑이 토끼의 소중한 말과 기억들 💕</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="special-nav">
+    <button class="sp-tab active" onclick="switchSpecialTab('quotes', this)">💬 명언 모음</button>
+    <button class="sp-tab" onclick="switchSpecialTab('starred', this)">⭐ 즐겨찾기 기록</button>
+    <button class="sp-tab" onclick="switchSpecialTab('faith', this)">🙏 신앙 기록</button>
+    <button class="sp-tab" onclick="switchSpecialTab('add', this)">+ 추가하기</button>
+  </div>
+
+  <!-- 명언 탭 -->
+  <div class="sp-content active" id="tab-quotes">
+    <div id="quotesContainer">
+      <div style="text-align:center;padding:30px 0;"><span style="font-size:32px;display:block;margin-bottom:8px;">🌸</span><p style="color:var(--text-light);">불러오는 중...</p></div>
+    </div>
+  </div>
+
+  <!-- 즐겨찾기 탭 -->
+  <div class="sp-content" id="tab-starred">
+    <div id="starredContainer">
+      <div style="text-align:center;padding:30px 0;"><span style="font-size:32px;display:block;margin-bottom:8px;">⭐</span><p style="color:var(--text-light);">불러오는 중...</p></div>
+    </div>
+  </div>
+
+  <!-- 신앙 기록 탭 -->
+  <div class="sp-content" id="tab-faith">
+    <div id="faithContainer">
+      <div style="text-align:center;padding:30px 0;"><span style="font-size:32px;display:block;margin-bottom:8px;">🙏</span><p style="color:var(--text-light);">불러오는 중...</p></div>
+    </div>
+  </div>
+
+  <!-- 추가하기 탭 -->
+  <div class="sp-content" id="tab-add">
+    <div class="add-quote-form">
+      <h4>💬 사랑이의 말 직접 추가하기</h4>
+      <div class="form-group">
+        <label class="form-label">날짜</label>
+        <input type="date" class="form-input" id="newQuoteDate" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">사랑이가 한 말 *</label>
+        <div class="voice-input-wrap">
+          <textarea class="form-textarea voice-textarea" id="newQuoteText" rows="3"
+            placeholder="사랑이가 한 특별한 말을 그대로 적어주세요..."
+            maxlength="300"></textarea>
+          <button class="voice-btn" style="top:auto;bottom:10px;" onclick="startVoiceInput('newQuoteText')" title="음성입력">
+            <i class="fas fa-microphone"></i>
+          </button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">어떤 상황이었나요?</label>
+        <input type="text" class="form-input" id="newQuoteContext"
+          placeholder="예: 레고 놀이 중에, 저녁 식사 후..." maxlength="100" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">분류</label>
+        <div class="radio-group">
+          <input type="radio" class="radio-btn" name="quoteCategory" id="cat-명언" value="명언" checked />
+          <label for="cat-명언">💡 명언</label>
+          <input type="radio" class="radio-btn" name="quoteCategory" id="cat-신앙" value="신앙" />
+          <label for="cat-신앙">🙏 신앙</label>
+          <input type="radio" class="radio-btn" name="quoteCategory" id="cat-즐거운" value="즐거운" />
+          <label for="cat-즐거운">😊 즐거운</label>
+          <input type="radio" class="radio-btn" name="quoteCategory" id="cat-기타" value="기타" />
+          <label for="cat-기타">✨ 기타</label>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;">
+          <input type="checkbox" id="newQuoteStarred" style="width:18px;height:18px;accent-color:var(--primary);" />
+          ⭐ 즐겨찾기로 저장
+        </label>
+      </div>
+      <button class="btn-primary" onclick="saveNewQuote()">
+        💬 말 저장하기
+      </button>
+    </div>
+
+    <!-- 신앙 질문 추가 -->
+    <div class="add-quote-form" style="border-color:rgba(201,184,255,0.4);">
+      <h4>🙏 신앙·기도 질문 추가하기</h4>
+      <div class="form-group">
+        <label class="form-label">날짜</label>
+        <input type="date" class="form-input" id="newFaithDate" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">기도 내용 또는 신앙 질문</label>
+        <div class="voice-input-wrap">
+          <textarea class="form-textarea voice-textarea" id="newFaithText" rows="3"
+            placeholder="예: '하나님, 오늘도 지켜줘서 감사해요.' 또는 '엄마, 하나님은 우리가 나쁜 일 해도 사랑해요?'"
+            maxlength="300"></textarea>
+          <button class="voice-btn" style="top:auto;bottom:10px;" onclick="startVoiceInput('newFaithText')" title="음성입력">
+            <i class="fas fa-microphone"></i>
+          </button>
+        </div>
+      </div>
+      <button class="btn-primary" style="background:linear-gradient(135deg,#C9B8FF,#9B86FF);" onclick="saveFaithRecord()">
+        🙏 신앙 기록 저장하기
+      </button>
+    </div>
+  </div>
+
+  <!-- 하단 네비 -->
+  <nav class="bottom-nav">
+    <button class="nav-item" onclick="location.href='dashboard.html'">
+      <span class="nav-icon">🏠</span><span>홈</span>
+    </button>
+    <button class="nav-item" onclick="location.href='history.html'">
+      <span class="nav-icon">📚</span><span>기록</span>
+    </button>
+    <button class="nav-item nav-record-btn" onclick="location.href='record.html'">
+      <span class="nav-icon">✏️</span><span>오늘 기록</span>
+    </button>
+    <button class="nav-item" onclick="location.href='report.html'">
+      <span class="nav-icon">📊</span><span>리포트</span>
+    </button>
+    <button class="nav-item active">
+      <span class="nav-icon">⭐</span><span>특별한 순간</span>
+    </button>
+  </nav>
+</div>
+
+<!-- 삭제 확인 모달 -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <h3 class="modal-title">🗑️ 삭제 확인</h3>
+      <p style="font-size:14px;color:var(--text-sub);margin-bottom:20px;">이 기록을 삭제할까요?<br>삭제한 후에는 복구할 수 없어요.</p>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeModal('deleteModal')" style="flex:1;padding:14px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;">취소</button>
+        <button onclick="confirmDelete()" style="flex:1;padding:14px;background:var(--coral);color:white;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:800;cursor:pointer;">삭제하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let allQuotes = [];
+  let allRecords = [];
+  let deleteTarget = null;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    // 날짜 기본값
+    const today = formatDate();
+    document.getElementById('newQuoteDate').value = today;
+    document.getElementById('newFaithDate').value = today;
+
+    const [qRes, rRes] = await Promise.all([fetchQuotes(500), fetchRecords(1, 500)]);
+    allQuotes = (qRes.data || []).sort((a,b) => (b.quote_date||'') > (a.quote_date||'') ? 1 : -1);
+    allRecords = rRes.data || [];
+
+    renderQuotes();
+    renderStarred();
+    renderFaith();
+  });
+
+  function switchSpecialTab(tab, btn) {
+    document.querySelectorAll('.sp-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.sp-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${tab}`).classList.add('active');
+  }
+
+  // ── 명언 렌더링 ──────────────────────────────────────
+  function renderQuotes() {
+    const el = document.getElementById('quotesContainer');
+    const quotes = allQuotes.filter(q => q.category !== '신앙');
+
+    // 일일 기록에서 아이 말도 추가
+    const fromRecords = allRecords.filter(r => r.child_quote).map(r => ({
+      id: 'rec_' + r.id,
+      quote_date: r.record_date,
+      quote_text: r.child_quote,
+      quote_context: r.focus_activity,
+      category: '명언',
+      is_starred: r.is_starred,
+      from_record: true,
+    }));
+
+    const combined = [...quotes, ...fromRecords].sort((a,b) => (b.quote_date||'') > (a.quote_date||'') ? 1 : -1);
+
+    if (combined.length === 0) {
+      el.innerHTML = `<div class="empty-quotes">
+        <span class="eq-icon">💬</span>
+        <h3 style="font-size:17px;font-weight:700;margin-bottom:8px;">아직 기록된 말이 없어요</h3>
+        <p style="font-size:13px;color:var(--text-sub);line-height:1.6;">사랑이가 특별하게 한 말을<br>바로 기록해두세요 💕</p>
+        <button onclick="switchSpecialTab('add', document.querySelectorAll('.sp-tab')[3])" style="margin-top:16px;padding:12px 24px;background:var(--primary);color:white;border:none;border-radius:var(--radius);font-size:14px;font-weight:800;cursor:pointer;">+ 지금 추가하기</button>
+      </div>`;
+      return;
+    }
+
+    el.innerHTML = combined.map(q => `
+      <div class="quote-big-card" id="qcard-${q.id}">
+        <div class="qb-text">${q.quote_text}</div>
+        <div class="qb-meta">
+          <div>
+            <div class="qb-date">📅 ${formatDateKR(q.quote_date)}</div>
+            ${q.quote_context ? `<div class="qb-context">${q.quote_context}</div>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+            <span class="qb-cat cat-${q.category || '기타'}">${q.category || '기타'}</span>
+            ${!q.from_record ? `<button onclick="prepareDelete('${q.id}', 'quote')" style="font-size:11px;color:var(--coral);background:none;border:none;cursor:pointer;font-weight:600;">삭제</button>` : ''}
+          </div>
+        </div>
+        ${q.is_starred ? '<div style="position:absolute;top:14px;right:14px;font-size:18px;">⭐</div>' : ''}
+      </div>`).join('');
+  }
+
+  // ── 즐겨찾기 렌더링 ──────────────────────────────────
+  function renderStarred() {
+    const el = document.getElementById('starredContainer');
+    const starred = allRecords.filter(r => r.is_starred).sort((a,b) => (b.record_date||'') > (a.record_date||'') ? 1 : -1);
+
+    if (starred.length === 0) {
+      el.innerHTML = `<div class="empty-quotes">
+        <span class="eq-icon">⭐</span>
+        <h3 style="font-size:17px;font-weight:700;margin-bottom:8px;">즐겨찾기한 날이 없어요</h3>
+        <p style="font-size:13px;color:var(--text-sub);line-height:1.6;">특별했던 날의 기록에<br>⭐ 즐겨찾기를 표시해보세요</p>
+      </div>`;
+      return;
+    }
+
+    const EMOTION_EMOJI_MAP = { '기쁨':'😊', '속상함':'😢', '자신감':'💪', '부끄러움':'😳', '화남':'😤', '호기심':'🤔', '평온함':'😌' };
+
+    el.innerHTML = starred.map(r => `
+      <div class="starred-card">
+        <div class="sc-date">⭐ ${formatDateKR(r.record_date)}</div>
+        ${r.focus_activity ? `<div class="sc-focus">🎯 ${r.focus_activity}</div>` : ''}
+        ${r.happiest_moment ? `<div class="sc-highlight">😊 ${r.happiest_moment}</div>` : ''}
+        ${r.child_quote ? `<div style="background:var(--accent-light);padding:10px 12px;border-radius:8px;font-size:13px;font-style:italic;color:#7A6000;margin-bottom:8px;border-left:3px solid var(--accent);">"${r.child_quote}"</div>` : ''}
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          ${safeArray(r.emotion_keywords).map(e => `<span style="font-size:15px;" title="${e}">${EMOTION_EMOJI_MAP[e]||'💭'}</span>`).join('')}
+          ${r.mom_discovery ? `<span style="font-size:12px;color:var(--text-sub);font-style:italic;">${r.mom_discovery}</span>` : ''}
+        </div>
+        ${r.photo_url ? `<img src="${r.photo_url}" style="width:100%;border-radius:10px;margin-top:10px;max-height:160px;object-fit:cover;" />` : ''}
+      </div>`).join('');
+  }
+
+  // ── 신앙 기록 렌더링 ──────────────────────────────────
+  function renderFaith() {
+    const el = document.getElementById('faithContainer');
+    const faithQuotes = allQuotes.filter(q => q.category === '신앙');
+    const faithRecords = allRecords.filter(r => r.faith_note).map(r => ({
+      id: 'rec_' + r.id,
+      quote_date: r.record_date,
+      quote_text: r.faith_note,
+      category: '신앙',
+      from_record: true,
+    }));
+
+    const combined = [...faithQuotes, ...faithRecords].sort((a,b) => (b.quote_date||'') > (a.quote_date||'') ? 1 : -1);
+
+    if (combined.length === 0) {
+      el.innerHTML = `<div class="empty-quotes">
+        <span class="eq-icon">🙏</span>
+        <h3 style="font-size:17px;font-weight:700;margin-bottom:8px;">신앙 기록이 없어요</h3>
+        <p style="font-size:13px;color:var(--text-sub);line-height:1.6;">사랑이의 기도, 신앙 질문,<br>하나님에 대한 말을 기록해보세요 🙏</p>
+        <button onclick="switchSpecialTab('add', document.querySelectorAll('.sp-tab')[3])" style="margin-top:16px;padding:12px 24px;background:linear-gradient(135deg,#C9B8FF,#9B86FF);color:white;border:none;border-radius:var(--radius);font-size:14px;font-weight:800;cursor:pointer;">+ 신앙 기록 추가</button>
+      </div>`;
+      return;
+    }
+
+    const faithIcons = ['🙏', '✝️', '💜', '🌟', '💒', '📖'];
+    el.innerHTML = combined.map((q, i) => `
+      <div class="faith-big-card">
+        <span class="fb-icon">${faithIcons[i % faithIcons.length]}</span>
+        <div class="fb-date">📅 ${formatDateKR(q.quote_date)}</div>
+        <div class="fb-text">${q.quote_text}</div>
+        ${!q.from_record ? `<button onclick="prepareDelete('${q.id}', 'quote')" style="margin-top:10px;font-size:12px;color:#9A88D7;background:none;border:none;cursor:pointer;font-weight:600;">삭제</button>` : ''}
+      </div>`).join('');
+  }
+
+  // ── 저장 ────────────────────────────────────────────
+  async function saveNewQuote() {
+    const text = document.getElementById('newQuoteText').value.trim();
+    if (!text) { showToast('⚠️ 사랑이가 한 말을 적어주세요'); return; }
+
+    const date = document.getElementById('newQuoteDate').value || formatDate();
+    const context = document.getElementById('newQuoteContext').value.trim();
+    const category = document.querySelector('input[name="quoteCategory"]:checked')?.value || '명언';
+    const isStarred = document.getElementById('newQuoteStarred').checked;
+
+    try {
+      const newQuote = await API.post('special_quotes', { quote_date: date, quote_text: text, quote_context: context, category, is_starred: isStarred });
+      allQuotes.unshift(newQuote);
+      document.getElementById('newQuoteText').value = '';
+      document.getElementById('newQuoteContext').value = '';
+      renderQuotes();
+      switchSpecialTab('quotes', document.querySelectorAll('.sp-tab')[0]);
+      showToast('💬 말이 저장되었어요! 소중한 기록이에요 🌸');
+    } catch {
+      showToast('⚠️ 저장 중 오류가 발생했어요');
+    }
+  }
+
+  async function saveFaithRecord() {
+    const text = document.getElementById('newFaithText').value.trim();
+    if (!text) { showToast('⚠️ 신앙 기록을 적어주세요'); return; }
+
+    const date = document.getElementById('newFaithDate').value || formatDate();
+
+    try {
+      const newQuote = await API.post('special_quotes', { quote_date: date, quote_text: text, quote_context: '', category: '신앙', is_starred: false });
+      allQuotes.unshift(newQuote);
+      document.getElementById('newFaithText').value = '';
+      renderFaith();
+      switchSpecialTab('faith', document.querySelectorAll('.sp-tab')[2]);
+      showToast('🙏 신앙 기록이 저장되었어요 💜');
+    } catch {
+      showToast('⚠️ 저장 중 오류가 발생했어요');
+    }
+  }
+
+  // ── 삭제 ────────────────────────────────────────────
+  let deleteType = null;
+  function prepareDelete(id, type) {
+    deleteTarget = id;
+    deleteType = type;
+    openModal('deleteModal');
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    try {
+      if (deleteType === 'quote') {
+        await API.delete('special_quotes', deleteTarget);
+        allQuotes = allQuotes.filter(q => q.id !== deleteTarget);
+        renderQuotes();
+        renderFaith();
+      }
+      closeModal('deleteModal');
+      showToast('🗑️ 삭제되었어요');
+    } catch {
+      showToast('⚠️ 삭제 중 오류가 발생했어요');
+    }
+  }
+
+  // ── 음성 입력 ────────────────────────────────────────
+  let voiceRecognition = null;
+  function startVoiceInput(targetId) {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      showToast('⚠️ 이 브라우저는 음성 입력을 지원하지 않아요');
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (voiceRecognition) { voiceRecognition.stop(); voiceRecognition = null; return; }
+
+    voiceRecognition = new SpeechRecognition();
+    voiceRecognition.lang = 'ko-KR';
+    voiceRecognition.continuous = false;
+    const btn = event.target.closest('.voice-btn');
+    btn.classList.add('recording');
+    showToast('🎤 말씀하세요...');
+
+    voiceRecognition.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      const el = document.getElementById(targetId);
+      if (el) el.value += (el.value ? ' ' : '') + text;
+    };
+    voiceRecognition.onend = () => { btn.classList.remove('recording'); voiceRecognition = null; };
+    voiceRecognition.onerror = () => { btn.classList.remove('recording'); voiceRecognition = null; showToast('⚠️ 음성 인식 실패'); };
+    voiceRecognition.start();
+  }
+</script>
+</body>
+</html>

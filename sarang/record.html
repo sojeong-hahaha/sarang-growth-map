@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>오늘 기록 · 사랑이 성장지도</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 20px;
+      background: rgba(255,255,255,0.15);
+      margin-top: 8px;
+    }
+    .step-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.4);
+      transition: all 0.3s;
+    }
+    .step-dot.active { width: 24px; border-radius: 4px; background: white; }
+    .step-dot.done { background: rgba(255,255,255,0.8); }
+    .form-step { display: none; }
+    .form-step.active { display: block; }
+    .char-count { text-align: right; font-size: 11px; color: var(--text-light); margin-top: 4px; }
+    .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .photo-thumb { position: relative; aspect-ratio: 1; border-radius: var(--radius-xs); overflow: hidden; border: 1px solid var(--border); }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-thumb .remove-photo {
+      position: absolute; top: 4px; right: 4px;
+      background: rgba(0,0,0,0.6); color: white; border: none;
+      border-radius: 50%; width: 22px; height: 22px;
+      font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-nav {
+      display: flex; gap: 10px; padding: 16px 20px;
+      background: white; position: sticky; bottom: 0;
+      border-top: 1px solid var(--border); z-index: 50;
+    }
+    .btn-next {
+      flex: 1; padding: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; border: none; border-radius: var(--radius-sm);
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: var(--transition);
+    }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-prev {
+      padding: 14px 18px; background: var(--bg);
+      color: var(--text-sub); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 14px;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .step-header { padding: 16px 20px 8px; display: flex; align-items: center; gap: 10px; }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .step-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .step-desc { font-size: 12px; color: var(--text-sub); margin-top: 1px; }
+    .save-success { text-align: center; padding: 40px 20px; }
+    .save-success .success-icon {
+      font-size: 72px; margin-bottom: 16px; display: block;
+      animation: bounceIn 0.6s ease;
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0); }
+      60% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+    .save-success h3 { font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+    .save-success p { font-size: 14px; color: var(--text-sub); line-height: 1.7; margin-bottom: 24px; }
+    .quick-add-quote {
+      background: var(--accent-light); border: 1.5px dashed var(--accent);
+      border-radius: var(--radius-sm); padding: 14px; margin-top: 4px;
+    }
+    .quick-add-quote .qa-label { font-size: 12px; font-weight: 700; color: #7A5C00; margin-bottom: 8px; }
+    .duration-scale { display: flex; gap: 10px; }
+    .duration-scale .radio-btn + label { flex: 1; justify-content: center; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="app-header">
+    <div class="header-top">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button onclick="history.back()" style="background:rgba(255,255,255,0.2);border:none;border-radius:10px;width:36px;height:36px;color:white;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="28" height="28" viewBox="0 0 200 220" style="border-radius:8px;flex-shrink:0;" xmlns="http://www.w3.org/2000/svg">
+            <rect width="200" height="220" rx="44" fill="rgba(255,255,255,0.25)"/>
+            <ellipse cx="76" cy="62" rx="22" ry="50" fill="rgba(255,255,255,0.5)" transform="rotate(-12 76 62)"/>
+            <ellipse cx="76" cy="65" rx="12" ry="36" fill="rgba(255,180,200,0.6)" transform="rotate(-12 76 65)"/>
+            <ellipse cx="124" cy="62" rx="22" ry="50" fill="rgba(255,255,255,0.5)" transform="rotate(12 124 62)"/>
+            <ellipse cx="124" cy="65" rx="12" ry="36" fill="rgba(255,180,200,0.6)" transform="rotate(12 124 65)"/>
+            <ellipse cx="100" cy="138" rx="52" ry="50" fill="rgba(255,255,255,0.85)"/>
+            <circle cx="84" cy="132" r="10" fill="#2D1B69"/>
+            <circle cx="87" cy="128" r="3.5" fill="white"/>
+            <circle cx="116" cy="132" r="10" fill="#2D1B69"/>
+            <circle cx="119" cy="128" r="3.5" fill="white"/>
+            <ellipse cx="100" cy="145" rx="5.5" ry="4" fill="#FF8FAB"/>
+            <line x1="100" y1="149" x2="100" y2="153" stroke="#FF8FAB" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 91 153 Q 100 160 109 153" stroke="#FF8FAB" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <h1 style="color:white;font-size:17px;font-weight:800;">오늘의 기록 🐰</h1>
+            <p style="color:rgba(255,255,255,0.8);font-size:11px;" id="recordDateHeader"></p>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button onclick="skipToday()" style="background:rgba(255,255,255,0.2);border:none;border-radius:10px;padding:8px 12px;color:white;font-size:12px;font-weight:600;cursor:pointer;">
+          건너뛰기
+        </button>
+      </div>
+    </div>
+    <div class="step-indicator" id="stepIndicator"></div>
+  </header>
+
+  <div id="formContainer">
+
+    <!-- STEP 1 -->
+    <div class="form-step active" id="step-1">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">오늘 사랑이는? 🌸</div>
+          <div class="step-desc">가장 인상 깊었던 순간을 자유롭게 적어요</div>
+        </div>
+      </div>
+      <div class="record-form">
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🎯</span> 오늘 가장 오래 몰입한 활동</div>
+          <div class="form-group">
+            <input type="text" class="form-input" id="focusActivity" placeholder="예: 레고로 성 쌓기, 그림책 읽기, 블록 놀이..." maxlength="100" oninput="updateChar(this,'focusActivityCount')" />
+            <div class="char-count"><span id="focusActivityCount">0</span>/100</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🤔</span> 오늘 가장 많이 한 질문</div>
+          <div class="form-group">
+            <input type="text" class="form-input" id="mainQuestion" placeholder="예: 왜 하늘은 파래요? 엄마 나 언제 커요?..." maxlength="150" oninput="updateChar(this,'mainQuestionCount')" />
+            <div class="char-count"><span id="mainQuestionCount">0</span>/150</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">😊</span> 오늘 가장 즐거워한 순간</div>
+          <div class="form-group">
+            <input type="text" class="form-input" id="happiestMoment" placeholder="예: 친구랑 술래잡기 할 때, 그림 완성했을 때..." maxlength="150" oninput="updateChar(this,'happiestCount')" />
+            <div class="char-count"><span id="happiestCount">0</span>/150</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">😔</span> 오늘 힘들어하거나 싫어한 상황 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <input type="text" class="form-input" id="hardMoment" placeholder="예: 정리하라고 했을 때, 친구가 먼저 가서..." maxlength="150" oninput="updateChar(this,'hardCount')" />
+            <div class="char-count"><span id="hardCount">0</span>/150</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">✨</span> 오늘 스스로 시도한 것 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <input type="text" class="form-input" id="selfTried" placeholder="예: 혼자서 신발 신기, 그림 혼자 그리기..." maxlength="150" oninput="updateChar(this,'selfTriedCount')" />
+            <div class="char-count"><span id="selfTriedCount">0</span>/150</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="form-step" id="step-2">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">표현 방식과 관심 분야 🌈</div>
+          <div class="step-desc">여러 개 선택해도 좋아요</div>
+        </div>
+      </div>
+      <div class="record-form">
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🗣️</span> 오늘의 표현 방식</div>
+          <div class="checkbox-group">
+            <input type="checkbox" class="check-chip" id="expr-말" value="말" /><label for="expr-말">💬 말</label>
+            <input type="checkbox" class="check-chip" id="expr-그림" value="그림" /><label for="expr-그림">🎨 그림</label>
+            <input type="checkbox" class="check-chip" id="expr-만들기" value="만들기" /><label for="expr-만들기">🔨 만들기</label>
+            <input type="checkbox" class="check-chip" id="expr-노래" value="노래" /><label for="expr-노래">🎵 노래</label>
+            <input type="checkbox" class="check-chip" id="expr-몸짓" value="몸짓" /><label for="expr-몸짓">🕺 몸짓</label>
+            <input type="checkbox" class="check-chip" id="expr-역할놀이" value="역할놀이" /><label for="expr-역할놀이">🎭 역할놀이</label>
+            <input type="checkbox" class="check-chip" id="expr-글쓰기" value="글쓰기" /><label for="expr-글쓰기">✍️ 글쓰기</label>
+            <input type="checkbox" class="check-chip" id="expr-기타" value="기타" /><label for="expr-기타">💡 기타</label>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🌟</span> 오늘의 관심 분야</div>
+          <div class="checkbox-group">
+            <input type="checkbox" class="check-chip interest" id="int-이야기" value="이야기" /><label for="int-이야기">📖 이야기</label>
+            <input type="checkbox" class="check-chip interest" id="int-음악" value="음악" /><label for="int-음악">🎵 음악</label>
+            <input type="checkbox" class="check-chip interest" id="int-미술" value="미술" /><label for="int-미술">🎨 미술</label>
+            <input type="checkbox" class="check-chip interest" id="int-만들기" value="만들기" /><label for="int-만들기">🔧 만들기</label>
+            <input type="checkbox" class="check-chip interest" id="int-자연" value="자연" /><label for="int-자연">🌿 자연</label>
+            <input type="checkbox" class="check-chip interest" id="int-동물" value="동물" /><label for="int-동물">🐾 동물</label>
+            <input type="checkbox" class="check-chip interest" id="int-사람" value="사람" /><label for="int-사람">👥 사람</label>
+            <input type="checkbox" class="check-chip interest" id="int-숫자" value="숫자" /><label for="int-숫자">🔢 숫자</label>
+            <input type="checkbox" class="check-chip interest" id="int-글자" value="글자" /><label for="int-글자">✏️ 글자</label>
+            <input type="checkbox" class="check-chip interest" id="int-운동" value="운동" /><label for="int-운동">⚽ 운동</label>
+            <input type="checkbox" class="check-chip interest" id="int-과학" value="과학" /><label for="int-과학">🔬 과학</label>
+            <input type="checkbox" class="check-chip interest" id="int-영상" value="영상" /><label for="int-영상">🎬 영상</label>
+            <input type="checkbox" class="check-chip interest" id="int-요리" value="요리" /><label for="int-요리">🍳 요리</label>
+            <input type="checkbox" class="check-chip interest" id="int-종교신앙" value="종교·신앙" /><label for="int-종교신앙">🙏 종교·신앙</label>
+            <input type="checkbox" class="check-chip interest" id="int-기타" value="기타" /><label for="int-기타">✨ 기타</label>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">⏱️</span> 집중 시간은?</div>
+          <div class="duration-scale radio-group">
+            <input type="radio" class="radio-btn" name="duration" id="dur-short" value="짧음" /><label for="dur-short">🐇 짧게 (5~10분)</label>
+            <input type="radio" class="radio-btn" name="duration" id="dur-mid" value="보통" /><label for="dur-mid">🐢 보통 (20~30분)</label>
+            <input type="radio" class="radio-btn" name="duration" id="dur-long" value="김" /><label for="dur-long">🦋 길게 (30분 이상)</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="form-step" id="step-3">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">사회성과 감정 💝</div>
+          <div class="step-desc">오늘 사랑이의 마음이 어땠나요?</div>
+        </div>
+      </div>
+      <div class="record-form">
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🤝</span> 오늘 사회성 모습</div>
+          <div class="radio-group" style="flex-direction:column;gap:8px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <input type="radio" class="radio-btn social" name="social" id="soc-alone" value="혼자 놀이" /><label for="soc-alone">🧩 혼자 놀이</label>
+              <input type="radio" class="radio-btn social" name="social" id="soc-together" value="함께 놀이" /><label for="soc-together">👫 함께 놀이</label>
+              <input type="radio" class="radio-btn social" name="social" id="soc-leader" value="리더 역할" /><label for="soc-leader">👑 리더 역할</label>
+              <input type="radio" class="radio-btn social" name="social" id="soc-follow" value="따라가는 역할" /><label for="soc-follow">🐥 따라가는 역할</label>
+              <input type="radio" class="radio-btn social" name="social" id="soc-care" value="돌봄·공감" /><label for="soc-care">🤗 돌봄·공감</label>
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">💝</span> 오늘 느낀 감정 (여러 개 OK)</div>
+          <div class="checkbox-group">
+            <input type="checkbox" class="check-chip emotion" id="emo-기쁨" value="기쁨" /><label for="emo-기쁨">😊 기쁨</label>
+            <input type="checkbox" class="check-chip emotion" id="emo-속상함" value="속상함" /><label for="emo-속상함">😢 속상함</label>
+            <input type="checkbox" class="check-chip emotion" id="emo-자신감" value="자신감" /><label for="emo-자신감">💪 자신감</label>
+            <input type="checkbox" class="check-chip emotion" id="emo-부끄러움" value="부끄러움" /><label for="emo-부끄러움">😳 부끄러움</label>
+            <input type="checkbox" class="check-chip emotion" id="emo-화남" value="화남" /><label for="emo-화남">😤 화남</label>
+            <input type="checkbox" class="check-chip emotion" id="emo-호기심" value="호기심" /><label for="emo-호기심">🤔 호기심</label>
+            <input type="checkbox" class="check-chip emotion" id="emo-평온함" value="평온함" /><label for="emo-평온함">😌 평온함</label>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">💬</span> 오늘 사랑이가 한 특별한 말 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <div class="quick-add-quote">
+              <div class="qa-label">💡 특별했던 말이나 질문이 있었나요?</div>
+              <div class="voice-input-wrap">
+                <textarea class="form-textarea voice-textarea" id="childQuote" rows="2" placeholder="예: '엄마, 하나님은 뭘 만들 때 제일 좋아하셔요?'" maxlength="200" oninput="updateChar(this,'childQuoteCount')"></textarea>
+                <button class="voice-btn" onclick="startVoice('childQuote')" title="음성 입력"><i class="fas fa-microphone"></i></button>
+              </div>
+              <div class="char-count"><span id="childQuoteCount">0</span>/200</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="form-step" id="step-4">
+      <div class="step-header">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">엄마의 관찰 노트 📝</div>
+          <div class="step-desc">엄마가 느끼고 발견한 것을 자유롭게요</div>
+        </div>
+      </div>
+      <div class="record-form">
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">📝</span> 엄마 메모 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <div class="voice-input-wrap">
+              <textarea class="form-textarea voice-textarea" id="momMemo" rows="4" placeholder="오늘 사랑이를 보며 느낀 것, 인상 깊었던 것을 자유롭게 적어주세요." maxlength="500" oninput="updateChar(this,'momMemoCount')"></textarea>
+              <button class="voice-btn" style="top:auto;bottom:10px;" onclick="startVoice('momMemo')" title="음성 입력"><i class="fas fa-microphone"></i></button>
+            </div>
+            <div class="char-count"><span id="momMemoCount">0</span>/500</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🔍</span> 엄마의 발견 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <input type="text" class="form-input" id="momDiscovery" placeholder="예: 설명을 아주 논리적으로 해요, 친구를 잘 챙겨요..." maxlength="200" oninput="updateChar(this,'momDiscoveryCount')" />
+            <div class="char-count"><span id="momDiscoveryCount">0</span>/200</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">🙏</span> 기도·신앙 질문 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <textarea class="form-textarea" id="faithNote" rows="2" placeholder="예: 오늘 기도 중 '하나님 제 꿈을 도와주세요'라고 했어요..." maxlength="300" oninput="updateChar(this,'faithCount')"></textarea>
+            <div class="char-count"><span id="faithCount">0</span>/300</div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">⭐</span> 다시 보고 싶은 특별한 하루인가요?</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;">
+              <input type="checkbox" id="isStarred" style="width:20px;height:20px;cursor:pointer;accent-color:var(--primary);" />
+              ⭐ 즐겨찾기 등록 (특별한 날로 표시)
+            </label>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><span class="fs-icon">📷</span> 사진 첨부 <span style="font-size:11px;font-weight:400;color:var(--text-light);margin-left:auto;">선택</span></div>
+          <div class="form-group">
+            <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event)" />
+            <div class="photo-upload-area" onclick="document.getElementById('photoInput').click()">
+              <span class="upload-icon">📷</span>
+              <p>사진을 탭해서 추가하세요</p>
+              <small>오늘 사랑이의 모습을 담아보세요 (최대 4장)</small>
+            </div>
+            <div class="photo-grid" id="photoPreviewGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 완료 화면 -->
+    <div class="form-step" id="step-success">
+      <div class="save-success">
+        <span class="success-icon">🌸</span>
+        <h3>오늘도 잘 기록했어요!</h3>
+        <p id="successMessage">사랑이의 오늘 하루가<br>소중하게 기록되었어요.<br>매일의 작은 기록이 큰 발견이 됩니다 💕</p>
+        <div style="display:flex;flex-direction:column;gap:10px;max-width:280px;margin:0 auto;">
+          <a href="dashboard.html" style="display:block;padding:14px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border-radius:var(--radius);font-weight:800;text-decoration:none;text-align:center;font-size:15px;">🏠 홈으로 돌아가기</a>
+          <a href="special.html" style="display:block;padding:14px;background:var(--accent-light);color:#7A5C00;border-radius:var(--radius);font-weight:700;text-decoration:none;text-align:center;font-size:14px;border:1.5px solid var(--accent);">⭐ 특별한 말 추가 저장</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="step-nav" id="stepNav">
+    <button class="btn-prev" id="btnPrev" onclick="prevStep()" style="display:none;"><i class="fas fa-arrow-left"></i></button>
+    <button class="btn-next" id="btnNext" onclick="nextStep()">다음 <i class="fas fa-arrow-right"></i></button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const TOTAL_STEPS = 4;
+  let currentStep = 1;
+  let photoDataUrls = [];
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initRecordDate();
+    renderStepIndicator();
+    checkTodayRecord();
+  });
+
+  function initRecordDate() {
+    const now = new Date();
+    const days = ['일','월','화','수','목','금','토'];
+    const el = document.getElementById('recordDateHeader');
+    if (el) el.textContent = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+  }
+
+  async function checkTodayRecord() {
+    const today = formatDate();
+    const res = await fetchRecords(1, 200);
+    const existing = res.data.find(r => r.record_date === today);
+    if (existing) {
+      if (confirm('오늘 이미 기록이 있어요!\n수정하거나 새로 기록할까요?\n(확인: 새로 기록, 취소: 이전 기록 불러오기)')) {
+        // 새로 기록
+      } else {
+        loadExistingRecord(existing);
+      }
+    }
+  }
+
+  function loadExistingRecord(record) {
+    setValue('focusActivity', record.focus_activity);
+    setValue('mainQuestion', record.main_question);
+    setValue('happiestMoment', record.happiest_moment);
+    setValue('hardMoment', record.hard_moment);
+    setValue('selfTried', record.self_tried);
+    setValue('childQuote', record.child_quote);
+    setValue('momMemo', record.mom_memo);
+    setValue('momDiscovery', record.mom_discovery);
+    setValue('faithNote', record.faith_note);
+    if (record.is_starred) document.getElementById('isStarred').checked = true;
+    safeArray(record.expression_types).forEach(v => { const el = document.getElementById(`expr-${v}`); if (el) el.checked = true; });
+    safeArray(record.interest_fields).forEach(v => { const el = document.querySelector(`input[value="${v}"]`); if (el) el.checked = true; });
+    if (record.focus_duration) {
+      const durMap = { '짧음':'short','보통':'mid','김':'long' };
+      const el = document.getElementById(`dur-${durMap[record.focus_duration]}`);
+      if (el) el.checked = true;
+    }
+    if (record.social_type) {
+      const el = document.querySelector(`input[name="social"][value="${record.social_type}"]`);
+      if (el) el.checked = true;
+    }
+    safeArray(record.emotion_keywords).forEach(v => { const el = document.getElementById(`emo-${v}`); if (el) el.checked = true; });
+    showToast('이전 기록을 불러왔어요 ✨');
+  }
+
+  function setValue(id, val) {
+    const el = document.getElementById(id);
+    if (el && val) { el.value = val; updateChar(el, id + 'Count'); }
+  }
+
+  function renderStepIndicator() {
+    const el = document.getElementById('stepIndicator');
+    if (!el) return;
+    let html = '';
+    for (let i = 1; i <= TOTAL_STEPS; i++) {
+      const cls = i < currentStep ? 'done' : (i === currentStep ? 'active' : '');
+      html += `<div class="step-dot ${cls}"></div>`;
+    }
+    el.innerHTML = html;
+  }
+
+  function nextStep() {
+    if (currentStep < TOTAL_STEPS) { currentStep++; showStep(currentStep); }
+    else { saveRecord(); }
+  }
+
+  function prevStep() {
+    if (currentStep > 1) { currentStep--; showStep(currentStep); }
+  }
+
+  function showStep(step) {
+    document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(`step-${step}`);
+    if (target) { target.classList.add('active'); target.scrollIntoView({ behavior:'smooth', block:'start' }); }
+    renderStepIndicator();
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    btnPrev.style.display = step > 1 ? 'block' : 'none';
+    btnNext.innerHTML = step === TOTAL_STEPS ? '🌸 기록 저장하기' : '다음 <i class="fas fa-arrow-right"></i>';
+  }
+
+  async function saveRecord() {
+    const today = formatDate();
+    const btnNext = document.getElementById('btnNext');
+    btnNext.disabled = true;
+    btnNext.innerHTML = '저장 중...';
+
+    const expressionTypes = getChecked('check-chip:not(.interest):not(.emotion)');
+    const interestFields = getChecked('.check-chip.interest');
+    const emotionKeywords = getChecked('.check-chip.emotion');
+    const focusDuration = document.querySelector('input[name="duration"]:checked')?.value || '';
+    const socialType = document.querySelector('input[name="social"]:checked')?.value || '';
+
+    const payload = {
+      record_date: today,
+      focus_activity: getVal('focusActivity'),
+      main_question: getVal('mainQuestion'),
+      happiest_moment: getVal('happiestMoment'),
+      hard_moment: getVal('hardMoment'),
+      self_tried: getVal('selfTried'),
+      expression_types: expressionTypes,
+      interest_fields: interestFields,
+      focus_duration: focusDuration,
+      social_type: socialType,
+      emotion_keywords: emotionKeywords,
+      mom_memo: getVal('momMemo'),
+      child_quote: getVal('childQuote'),
+      is_starred: document.getElementById('isStarred').checked,
+      mom_discovery: getVal('momDiscovery'),
+      faith_note: getVal('faithNote'),
+      photo_url: photoDataUrls[0] || '',
+      personality_scores: JSON.stringify(calculatePersonalityScores([{
+        interest_fields: interestFields,
+        expression_types: expressionTypes,
+        focus_activity: getVal('focusActivity'),
+        main_question: getVal('mainQuestion'),
+        happiest_moment: getVal('happiestMoment'),
+        self_tried: getVal('selfTried'),
+        social_type: socialType,
+        faith_note: getVal('faithNote'),
+      }])),
+    };
+
+    try {
+      const existingRes = await fetchRecords(1, 200);
+      const existing = existingRes.data.find(r => r.record_date === today);
+      let savedRecord;
+      if (existing) { savedRecord = await API.put('daily_records', existing.id, payload); }
+      else { savedRecord = await API.post('daily_records', payload); }
+
+      if (savedRecord && (savedRecord.id || savedRecord.record_date)) {
+        const childQuote = getVal('childQuote');
+        if (childQuote && childQuote.trim()) {
+          try {
+            await API.post('special_quotes', {
+              quote_date: today, quote_text: childQuote,
+              quote_context: getVal('focusActivity'), category: '명언',
+              is_starred: document.getElementById('isStarred').checked,
+            });
+          } catch(e) { console.warn('명언 저장 실패:', e); }
+        }
+        document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
+        document.getElementById('step-success').classList.add('active');
+        document.getElementById('stepNav').style.display = 'none';
+        showToast('🌸 기록이 저장되었어요!');
+        const interests = interestFields.slice(0,2).join(', ');
+        const emotion = emotionKeywords[0] || '';
+        const msgEl = document.getElementById('successMessage');
+        if (msgEl && (interests || emotion)) {
+          msgEl.innerHTML = `오늘 사랑이는 <strong>${interests || '다양한 활동'}</strong>에 관심을 보였고,<br><strong>${emotion || '여러 감정'}</strong>을 느꼈어요.<br><br>매일의 작은 기록이 큰 발견이 됩니다 💕`;
+        }
+      } else { throw new Error('저장 실패'); }
+    } catch (err) {
+      console.error(err);
+      showToast('⚠️ 저장 중 오류가 발생했어요. 다시 시도해주세요.');
+      btnNext.disabled = false;
+      btnNext.innerHTML = '🌸 기록 저장하기';
+    }
+  }
+
+  let recognition = null;
+  function startVoice(targetId) {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      showToast('⚠️ 이 브라우저는 음성 입력을 지원하지 않아요'); return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (recognition) { recognition.stop(); recognition = null; return; }
+    recognition = new SpeechRecognition();
+    recognition.lang = 'ko-KR';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    const btn = event.target.closest('.voice-btn');
+    btn.classList.add('recording');
+    showToast('🎤 듣고 있어요... 말씀하세요');
+    recognition.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      const el = document.getElementById(targetId);
+      if (el) { el.value += (el.value ? ' ' : '') + text; updateChar(el, targetId + 'Count'); }
+    };
+    recognition.onend = () => { btn.classList.remove('recording'); recognition = null; };
+    recognition.onerror = () => { btn.classList.remove('recording'); recognition = null; showToast('⚠️ 음성 인식에 실패했어요'); };
+    recognition.start();
+  }
+
+  function handlePhotoUpload(e) {
+    const files = Array.from(e.target.files);
+    const remaining = 4 - photoDataUrls.length;
+    files.slice(0, remaining).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => { photoDataUrls.push(ev.target.result); renderPhotoPreview(); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPhotoPreview() {
+    const grid = document.getElementById('photoPreviewGrid');
+    if (!grid) return;
+    grid.innerHTML = photoDataUrls.map((url, i) => `
+      <div class="photo-thumb">
+        <img src="${url}" alt="사진 ${i+1}" />
+        <button class="remove-photo" onclick="removePhoto(${i})">✕</button>
+      </div>`).join('');
+  }
+
+  function removePhoto(idx) { photoDataUrls.splice(idx, 1); renderPhotoPreview(); }
+  function getVal(id) { return document.getElementById(id)?.value?.trim() || ''; }
+  function getChecked(selector) { return Array.from(document.querySelectorAll(selector + ':checked')).map(el => el.value); }
+  function updateChar(el, countId) { const c = document.getElementById(countId); if (c) c.textContent = el.value.length; }
+  function skipToday() { if (confirm('오늘 기록을 건너뛸까요?\n기록하지 않아도 괜찮아요 🌸')) window.location.href = 'dashboard.html'; }
+</script>
+</body>
+</html>

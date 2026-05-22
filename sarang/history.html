@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>기록 모아보기 · 사랑이 성장지도</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .history-header {
+      background: linear-gradient(135deg, var(--secondary) 0%, #3A9A9C 100%);
+      padding: 20px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .history-header h1 { color: white; font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .history-header p { color: rgba(255,255,255,0.8); font-size: 12px; }
+    .search-wrap {
+      padding: 14px 20px; background: white;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 72px; z-index: 90;
+    }
+    .search-input-wrap { position: relative; }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light); font-size: 14px; }
+    .search-input {
+      width: 100%; padding: 10px 14px 10px 36px;
+      border: 1.5px solid var(--border); border-radius: 20px;
+      font-size: 14px; font-family: var(--font);
+      background: var(--bg); outline: none; transition: var(--transition);
+    }
+    .search-input:focus { border-color: var(--secondary); background: white; }
+    .filter-row {
+      display: flex; gap: 8px; overflow-x: auto;
+      scrollbar-width: none; padding: 12px 20px 0; background: white;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .history-container { padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .detail-modal-content { display: flex; flex-direction: column; gap: 0; }
+    .detail-section { padding: 12px 0; border-bottom: 1px dashed var(--border); }
+    .detail-section:last-child { border-bottom: none; }
+    .detail-section .ds-label {
+      font-size: 11px; font-weight: 700; color: var(--text-light);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+    }
+    .detail-section .ds-value { font-size: 14px; color: var(--text-main); line-height: 1.6; }
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-mini {
+      padding: 4px 10px; border-radius: 12px; font-size: 12px;
+      font-weight: 600; background: var(--bg);
+      border: 1px solid var(--border); color: var(--text-sub);
+    }
+    .empty-history { text-align: center; padding: 60px 20px; }
+    .empty-history .eh-icon { font-size: 56px; margin-bottom: 16px; display: block; }
+    .sort-select {
+      padding: 7px 12px; border: 1.5px solid var(--border);
+      border-radius: 20px; font-size: 12px; font-family: var(--font);
+      background: white; cursor: pointer; outline: none; color: var(--text-sub);
+    }
+    .load-more-btn {
+      width: 100%; padding: 14px; background: white;
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      color: var(--text-sub); transition: var(--transition);
+    }
+    .load-more-btn:hover { background: var(--bg); }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="history-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button onclick="location.href='dashboard.html'" style="background:rgba(255,255,255,0.2);border:none;border-radius:10px;width:36px;height:36px;color:white;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <div>
+          <h1>기록 모아보기 🐰📚</h1>
+          <p id="historySubtitle">사랑이의 모든 성장 순간들</p>
+        </div>
+      </div>
+      <button onclick="location.href='record.html'" style="background:rgba(255,255,255,0.2);border:none;border-radius:10px;padding:8px 12px;color:white;font-size:12px;font-weight:700;cursor:pointer;">
+        + 기록하기
+      </button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <div class="search-input-wrap">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" class="search-input" id="searchInput" placeholder="활동, 메모, 키워드 검색..." oninput="applyFilters()" />
+    </div>
+  </div>
+  <div class="filter-row" id="filterRow">
+    <select class="sort-select" id="sortSelect" onchange="applyFilters()">
+      <option value="desc">최신순</option>
+      <option value="asc">오래된 순</option>
+    </select>
+    <button class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">전체</button>
+    <button class="filter-chip" data-filter="starred" onclick="setFilter('starred', this)">⭐ 즐겨찾기</button>
+    <button class="filter-chip" data-filter="quote" onclick="setFilter('quote', this)">💬 명언 있음</button>
+    <button class="filter-chip" data-filter="faith" onclick="setFilter('faith', this)">🙏 신앙 기록</button>
+    <button class="filter-chip" data-filter="photo" onclick="setFilter('photo', this)">📷 사진 있음</button>
+  </div>
+
+  <div class="history-container" id="historyList">
+    <div style="text-align:center;padding:40px 0;">
+      <span style="font-size:32px;display:block;margin-bottom:12px;">🌸</span>
+      <p style="font-size:14px;color:var(--text-light);">기록을 불러오는 중...</p>
+    </div>
+  </div>
+
+  <div style="padding:0 20px 20px;" id="loadMoreWrap">
+    <button class="load-more-btn" id="loadMoreBtn" onclick="loadMore()">더 보기 ↓</button>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item" onclick="location.href='dashboard.html'"><span class="nav-icon">🏠</span><span>홈</span></button>
+    <button class="nav-item active"><span class="nav-icon">📚</span><span>기록</span></button>
+    <button class="nav-item nav-record-btn" onclick="location.href='record.html'"><span class="nav-icon">✏️</span><span>오늘 기록</span></button>
+    <button class="nav-item" onclick="location.href='report.html'"><span class="nav-icon">📊</span><span>리포트</span></button>
+    <button class="nav-item" onclick="location.href='special.html'"><span class="nav-icon">⭐</span><span>특별한 순간</span></button>
+  </nav>
+</div>
+
+<!-- 상세 모달 -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-sheet" style="max-height:92vh;">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 class="modal-title" style="margin:0;" id="detailTitle">기록 상세</h3>
+        <div style="display:flex;gap:8px;">
+          <button id="detailStarBtn" onclick="toggleStar()" style="background:var(--accent-light);border:none;border-radius:8px;width:36px;height:36px;font-size:18px;cursor:pointer;">⭐</button>
+          <button onclick="deleteRecord()" style="background:var(--bg);border:1.5px solid var(--border);border-radius:8px;width:36px;height:36px;font-size:14px;cursor:pointer;color:var(--coral);">🗑️</button>
+        </div>
+      </div>
+      <div id="detailContent" class="detail-modal-content"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let allRecords = [];
+  let filteredRecords = [];
+  let currentFilter = 'all';
+  let displayCount = 20;
+  let currentDetailRecord = null;
+
+  const EMOTION_EMOJI_MAP = { '기쁨':'😊','속상함':'😢','자신감':'💪','부끄러움':'😳','화남':'😤','호기심':'🤔','평온함':'😌' };
+  const INT_EMOJI_MAP = { '이야기':'📖','음악':'🎵','미술':'🎨','만들기':'🔧','자연':'🌿','동물':'🐾','사람':'👥','숫자':'🔢','글자':'✏️','운동':'⚽','과학':'🔬','영상':'🎬','요리':'🍳','종교·신앙':'🙏','기타':'✨' };
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const res = await fetchRecords(1, 500);
+    allRecords = (res.data || []).sort((a,b) => (b.record_date||'') > (a.record_date||'') ? 1 : -1);
+    setInner('historySubtitle', `총 ${allRecords.length}개의 기록`);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const dateParam = urlParams.get('date');
+    if (dateParam) {
+      const rec = allRecords.find(r => r.record_date === dateParam);
+      if (rec) setTimeout(() => openDetail(rec), 500);
+    }
+    applyFilters();
+  });
+
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    displayCount = 20;
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const sortOrder = document.getElementById('sortSelect').value;
+    let records = [...allRecords];
+
+    if (currentFilter === 'starred') records = records.filter(r => r.is_starred);
+    else if (currentFilter === 'quote') records = records.filter(r => r.child_quote);
+    else if (currentFilter === 'faith') records = records.filter(r => r.faith_note);
+    else if (currentFilter === 'photo') records = records.filter(r => r.photo_url);
+
+    if (searchTerm) {
+      records = records.filter(r => {
+        const text = [r.focus_activity, r.main_question, r.happiest_moment, r.hard_moment, r.mom_memo, r.child_quote, r.mom_discovery].filter(Boolean).join(' ').toLowerCase();
+        const interests = safeArray(r.interest_fields).join(' ').toLowerCase();
+        return text.includes(searchTerm) || interests.includes(searchTerm);
+      });
+    }
+
+    records.sort((a, b) => {
+      if (sortOrder === 'asc') return (a.record_date||'') > (b.record_date||'') ? 1 : -1;
+      return (b.record_date||'') > (a.record_date||'') ? 1 : -1;
+    });
+
+    filteredRecords = records;
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const el = document.getElementById('historyList');
+    const toShow = filteredRecords.slice(0, displayCount);
+
+    if (filteredRecords.length === 0) {
+      el.innerHTML = `<div class="empty-history">
+        <span class="eh-icon">🌸</span>
+        <h3>기록이 없어요</h3>
+        <p style="font-size:13px;color:var(--text-sub);">검색어를 바꿔보거나<br>새로운 기록을 시작해보세요</p>
+        <a href="record.html" style="display:inline-block;margin-top:16px;padding:12px 24px;background:var(--secondary);color:white;border-radius:var(--radius);font-weight:800;text-decoration:none;font-size:14px;">첫 기록 시작하기</a>
+      </div>`;
+      document.getElementById('loadMoreWrap').style.display = 'none';
+      return;
+    }
+
+    el.innerHTML = toShow.map(r => renderHistoryCard(r)).join('');
+    const loadMoreWrap = document.getElementById('loadMoreWrap');
+    if (filteredRecords.length > displayCount) {
+      loadMoreWrap.style.display = 'block';
+      setInner('loadMoreBtn', `더 보기 (${filteredRecords.length - displayCount}개 남음)`);
+    } else {
+      loadMoreWrap.style.display = 'none';
+    }
+  }
+
+  function renderHistoryCard(r) {
+    const dateObj = new Date(r.record_date + 'T00:00:00');
+    const days = ['일','월','화','수','목','금','토'];
+    const dateStr = `${dateObj.getMonth()+1}월 ${dateObj.getDate()}일 (${days[dateObj.getDay()]})`;
+    const interests = safeArray(r.interest_fields).slice(0,3).map(f =>
+      `<span class="chip-mini" style="background:var(--secondary-light);border-color:var(--secondary);color:#2A6A6C;">${INT_EMOJI_MAP[f]||'✨'} ${f}</span>`
+    ).join('');
+    const emotions = safeArray(r.emotion_keywords).slice(0,3).map(e =>
+      `<span style="font-size:16px;" title="${e}">${EMOTION_EMOJI_MAP[e]||'💭'}</span>`
+    ).join('');
+    const starIcon = r.is_starred ? '⭐' : '☆';
+    const focusDurIcon = r.focus_duration === '김' ? '🦋' : r.focus_duration === '보통' ? '🐢' : '🐇';
+
+    return `
+      <div class="history-card" onclick="openDetail(${JSON.stringify(JSON.stringify(r))})">
+        <div class="history-card-header">
+          <div>
+            <div class="history-date">${dateStr}</div>
+            ${r.focus_duration ? `<span style="font-size:11px;color:var(--text-light);">${focusDurIcon} ${r.focus_duration} 집중</span>` : ''}
+          </div>
+          <span class="history-star" onclick="event.stopPropagation();quickToggleStar('${r.id}', this)">${starIcon}</span>
+        </div>
+        ${r.focus_activity ? `<div class="history-focus">🎯 ${r.focus_activity}</div>` : '<div class="history-focus" style="color:var(--text-light);">활동 기록 없음</div>'}
+        <div class="history-tags">${interests}</div>
+        <div class="history-emotions" style="flex-wrap:wrap;gap:4px;">
+          ${emotions}
+          ${r.photo_url ? '<span title="사진 있음">📷</span>' : ''}
+          ${r.faith_note ? '<span title="신앙 기록">🙏</span>' : ''}
+        </div>
+        ${r.child_quote ? `<div class="history-quote">"${r.child_quote}"</div>` : ''}
+      </div>`;
+  }
+
+  function openDetail(recordOrStr) {
+    const r = typeof recordOrStr === 'string' ? JSON.parse(recordOrStr) : recordOrStr;
+    currentDetailRecord = r;
+    const dateObj = new Date(r.record_date + 'T00:00:00');
+    const days = ['일','월','화','수','목','금','토'];
+    setInner('detailTitle', `${dateObj.getMonth()+1}월 ${dateObj.getDate()}일 (${days[dateObj.getDay()]})`);
+    document.getElementById('detailStarBtn').textContent = r.is_starred ? '⭐' : '☆';
+
+    const interests = safeArray(r.interest_fields).map(f => `<span class="chip-mini" style="background:var(--secondary-light);border-color:var(--secondary);">${INT_EMOJI_MAP[f]||'✨'} ${f}</span>`).join('');
+    const expressions = safeArray(r.expression_types).map(e => `<span class="chip-mini">${e}</span>`).join('');
+    const emotions = safeArray(r.emotion_keywords).map(e => `<span class="chip-mini" style="background:var(--purple-light);">${EMOTION_EMOJI_MAP[e]||'💭'} ${e}</span>`).join('');
+
+    document.getElementById('detailContent').innerHTML = `
+      ${r.focus_activity ? detailSection('🎯 몰입 활동', `<div class="ds-value">${r.focus_activity}</div>`) : ''}
+      ${r.main_question ? detailSection('🤔 오늘의 질문', `<div class="ds-value">${r.main_question}</div>`) : ''}
+      ${r.happiest_moment ? detailSection('😊 즐거웠던 순간', `<div class="ds-value">${r.happiest_moment}</div>`) : ''}
+      ${r.hard_moment ? detailSection('😔 힘들었던 상황', `<div class="ds-value">${r.hard_moment}</div>`) : ''}
+      ${r.self_tried ? detailSection('✨ 스스로 시도', `<div class="ds-value">${r.self_tried}</div>`) : ''}
+      ${r.interest_fields ? detailSection('🌟 관심 분야', `<div class="chips-row">${interests}</div>`) : ''}
+      ${r.expression_types ? detailSection('🗣️ 표현 방식', `<div class="chips-row">${expressions}</div>`) : ''}
+      ${r.focus_duration ? detailSection('⏱️ 집중 시간', `<div class="ds-value">${r.focus_duration}</div>`) : ''}
+      ${r.social_type ? detailSection('🤝 사회성', `<div class="ds-value">${r.social_type}</div>`) : ''}
+      ${r.emotion_keywords ? detailSection('💝 오늘의 감정', `<div class="chips-row">${emotions}</div>`) : ''}
+      ${r.child_quote ? detailSection('💬 사랑이의 말', `<div class="ds-value" style="font-style:italic;color:var(--text-main);font-size:15px;">"${r.child_quote}"</div>`) : ''}
+      ${r.mom_memo ? detailSection('📝 엄마 메모', `<div class="ds-value">${r.mom_memo}</div>`) : ''}
+      ${r.mom_discovery ? detailSection('🔍 엄마의 발견', `<div class="ds-value">${r.mom_discovery}</div>`) : ''}
+      ${r.faith_note ? detailSection('🙏 신앙 기록', `<div class="ds-value">${r.faith_note}</div>`) : ''}
+      ${r.photo_url ? `<div class="detail-section"><div class="ds-label">📷 사진</div><img src="${r.photo_url}" style="width:100%;border-radius:12px;margin-top:6px;" /></div>` : ''}
+      <div style="margin-top:16px;display:flex;gap:8px;">
+        <a href="record.html?edit=${r.id}" style="flex:1;padding:12px;background:var(--primary-light);border-radius:var(--radius-sm);font-size:13px;font-weight:700;color:var(--primary-dark);text-decoration:none;text-align:center;">✏️ 수정하기</a>
+      </div>`;
+
+    openModal('detailModal');
+  }
+
+  function detailSection(label, content) {
+    return `<div class="detail-section"><div class="ds-label">${label}</div>${content}</div>`;
+  }
+
+  async function toggleStar() {
+    if (!currentDetailRecord) return;
+    const newVal = !currentDetailRecord.is_starred;
+    try {
+      await API.patch('daily_records', currentDetailRecord.id, { is_starred: newVal });
+      currentDetailRecord.is_starred = newVal;
+      document.getElementById('detailStarBtn').textContent = newVal ? '⭐' : '☆';
+      const idx = allRecords.findIndex(r => r.id === currentDetailRecord.id);
+      if (idx >= 0) allRecords[idx].is_starred = newVal;
+      applyFilters();
+      showToast(newVal ? '⭐ 즐겨찾기에 추가했어요!' : '즐겨찾기가 해제되었어요');
+    } catch { showToast('오류가 발생했어요'); }
+  }
+
+  async function quickToggleStar(id, el) {
+    const record = allRecords.find(r => r.id === id);
+    if (!record) return;
+    const newVal = !record.is_starred;
+    try {
+      await API.patch('daily_records', id, { is_starred: newVal });
+      record.is_starred = newVal;
+      el.textContent = newVal ? '⭐' : '☆';
+      showToast(newVal ? '⭐ 즐겨찾기!' : '즐겨찾기 해제');
+    } catch { showToast('오류가 발생했어요'); }
+  }
+
+  async function deleteRecord() {
+    if (!currentDetailRecord) return;
+    if (!confirm('이 기록을 삭제할까요?')) return;
+    try {
+      await API.delete('daily_records', currentDetailRecord.id);
+      allRecords = allRecords.filter(r => r.id !== currentDetailRecord.id);
+      closeModal('detailModal');
+      applyFilters();
+      showToast('🗑️ 기록이 삭제되었어요');
+    } catch { showToast('삭제 중 오류가 발생했어요'); }
+  }
+
+  function loadMore() { displayCount += 20; renderHistory(); }
+</script>
+</body>
+</html>
